@@ -45,3 +45,48 @@ Because `GITHUB_TOKEN` cannot trigger workflows in another repository, the
 addons repository needs a fine-grained PAT (`INDEX_REPO_TOKEN`, contents write
 on `taylor840326/block-index`) for immediate updates. Without it, the next
 scheduled run picks up the new charts automatically.
+
+## Index inventory
+
+The generated index contains 97 addon entries across 58 addon directories:
+54 charts from `release-0.9` and 43 charts from `release-1.0`. The custom
+`tikv` addon is published as `addons/tikv/0.9.0.yaml` and
+`addons/tikv/1.0.0.yaml`.
+
+Install an entry with:
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/taylor840326/block-index/main/addons/<addon>/<version>.yaml
+```
+
+## Acceptance snapshot (2026-12-17)
+
+Environment: single-node OrbStack Kubernetes `v1.34.8+orb1` (arm64),
+KubeBlocks `1.0.2`, Helm `3.18.4`.
+
+Live deployment checks on the KubeBlocks 1.0.2 cluster:
+
+| Addon | Version | Result |
+| --- | --- | --- |
+| Redis | 7.2.16 | Cluster `redis-addon-test` Running; authenticated `SET`/`GET` returned `OK`/`ok` |
+| MySQL | 8.0.46 | Cluster `mysql-addon-test` Running; `SELECT version()` = 8.0.46; database/table create, insert and select succeeded |
+| PostgreSQL | 16.15.0 | Cluster `postgresql-addon-test` Running; `psql SELECT version()` = PostgreSQL 16.15 |
+| TiKV (PD+TiKV) | 7.5.8 | Cluster `tikv-test` Running; PD/TiKV services ready |
+| JuiceFS metadata test | JuiceFS 1.3.1 | Volume `juicefs-test` on `tikv://tikv-test-pd.tikv-test.svc.cluster.local:2379/juicefs-test`; `juicefs status` OK; WebDAV NodePort 30081 returned HTTP 207 |
+
+The KubeBlocks 0.9.x branch was validated by the addons repository CI
+(`helm lint`, `helm template` and rendered-YAML validation for all 54 charts)
+and by local packaging of all 0.9.x and 1.0.x charts. A live 0.9.x cluster was
+not available in this single-node test environment.
+
+### Test-environment note
+
+In this OrbStack environment, the KubeBlocks 1.0.2 deployment defaulted to
+`KUBEBLOCKS_ADDON_HELM_INSTALL_OPTIONS` containing
+`--insecure-skip-tls-verify`. Helm 3.18.4 in the addon installer pod then
+failed to fetch GitHub Release asset URLs (reported as `404 Not Found`) while
+the same URL downloaded normally without that flag. Removing the flag from the
+test deployment (`kubectl -n kb-system set env deploy/kubeblocks
+KUBEBLOCKS_ADDON_HELM_INSTALL_OPTIONS='--atomic --cleanup-on-fail --wait'`)
+fixed addon installation. This is an environment-specific workaround; no
+KubeBlocks source or chart was modified.
