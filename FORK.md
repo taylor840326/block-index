@@ -111,8 +111,10 @@ Live deployment checks on the KubeBlocks 1.0.2 cluster:
 | JuiceFS metadata test on TiKV 8.5.8 | JuiceFS 1.3.1 | Volume `jfs858` on `tikv://tikv-kbcli-pd.addon-test.svc.cluster.local:2379/jfs858`; `juicefs format` and `juicefs status` succeeded |
 
 The KubeBlocks 0.9.x branch was validated by the addons repository CI
-(`helm lint`, `helm template` and rendered-YAML validation for all 54 charts)
-and by local packaging of all 0.9.x and 1.0.x charts. A live 0.9.x cluster was
+(`helm lint`, `helm template` and rendered-YAML validation for changed charts),
+local validation of `addons-cluster/tikv-cluster`, and local packaging of all
+0.9.x addon charts and 48 cluster charts (published on the `charts-0.9` release
+with `index.yaml`, including `tikv-cluster-0.9.0.tgz`). A live 0.9.x cluster was
 not available in this single-node test environment.
 
 ### Test-environment note
