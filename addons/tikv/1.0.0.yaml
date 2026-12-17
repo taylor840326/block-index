@@ -1,0 +1,21 @@
+apiVersion: extensions.kubeblocks.io/v1alpha1
+kind: Addon
+metadata:
+  annotations:
+    addon.kubeblocks.io/kubeblocks-version: '>=1.0.0, <1.1.0'
+  labels:
+    addon.kubeblocks.io/model: KV
+    addon.kubeblocks.io/provider: community
+    addon.kubeblocks.io/name: tikv
+    addon.kubeblocks.io/version: 1.0.0
+  name: tikv
+spec:
+  defaultInstallValues:
+  - enabled: true
+  description: TiKV is a distributed transactional key-value database, deployed together with PD as its
+    metadata/placement driver.
+  helm:
+    chartLocationURL: https://github.com/taylor840326/kubeblocks-addons/releases/download/charts-1.0/tikv-1.0.0.tgz
+  installable:
+    autoInstall: true
+  type: Helm

@@ -1,0 +1,66 @@
+name: Sync Addon Index
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/sync-index.yml'
+      - 'README.md'
+      - 'FORK.md'
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types:
+      - addons-updated
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-addon-index
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout block-index
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Fetch addons fork release branches
+        run: |
+          rm -rf /tmp/kubeblocks-addons-fork
+          git init -q /tmp/kubeblocks-addons-fork
+          git -C /tmp/kubeblocks-addons-fork remote add origin https://github.com/taylor840326/kubeblocks-addons.git
+          git -C /tmp/kubeblocks-addons-fork fetch --depth=1 origin \
+            refs/heads/release-0.9:refs/heads/release-0.9 \
+            refs/heads/release-1.0:refs/heads/release-1.0
+
+      - name: Build addon index
+        run: python3 scripts/build_index.py --repo /tmp/kubeblocks-addons-fork --root .
+
+      - name: Validate addon index
+        run: python3 scripts/validate_index.py
+
+      - name: Commit and push index changes
+        run: |
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "Index is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A addons .block-index-generated.json
+          git commit -m "chore: sync 0.9.x/1.0.x addon index from addons fork"
+          git push

@@ -2,21 +2,20 @@ apiVersion: extensions.kubeblocks.io/v1alpha1
 kind: Addon
 metadata:
   annotations:
-    addon.kubeblocks.io/kubeblocks-version: '>=0.9.0'
+    addon.kubeblocks.io/kubeblocks-version: '>=0.9.0, <1.0.0'
   labels:
     addon.kubeblocks.io/model: RDBMS
-    addon.kubeblocks.io/name: orioledb
     addon.kubeblocks.io/provider: apecloud
+    addon.kubeblocks.io/name: orioledb
     addon.kubeblocks.io/version: 0.9.0
   name: orioledb
 spec:
   defaultInstallValues:
   - enabled: true
-  description: OrioleDB is a new storage engine for PostgreSQL, bringing a modern
-    approach to database capacity, capabilities and performance to the world's most-loved
-    database platform.
+  description: OrioleDB is a new storage engine for PostgreSQL, bringing a modern approach to database
+    capacity, capabilities and performance to the world's most-loved database platform.
   helm:
-    chartLocationURL: https://jihulab.com/api/v4/projects/150246/packages/helm/stable/charts/orioledb-0.9.0.tgz
+    chartLocationURL: https://github.com/taylor840326/kubeblocks-addons/releases/download/charts-0.9/orioledb-0.9.0.tgz
   installable:
     autoInstall: true
   type: Helm

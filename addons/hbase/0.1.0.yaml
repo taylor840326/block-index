@@ -1,0 +1,20 @@
+apiVersion: extensions.kubeblocks.io/v1alpha1
+kind: Addon
+metadata:
+  annotations:
+    addon.kubeblocks.io/kubeblocks-version: '>=0.9.0, <1.0.0'
+  labels:
+    addon.kubeblocks.io/model: wide-column
+    addon.kubeblocks.io/provider: community
+    addon.kubeblocks.io/name: hbase
+    addon.kubeblocks.io/version: 0.1.0
+  name: hbase
+spec:
+  defaultInstallValues:
+  - enabled: true
+  description: A Helm chart for deploying HBase on Kubernetes
+  helm:
+    chartLocationURL: https://github.com/taylor840326/kubeblocks-addons/releases/download/charts-0.9/hbase-0.1.0.tgz
+  installable:
+    autoInstall: true
+  type: Helm
