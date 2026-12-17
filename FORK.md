@@ -59,6 +59,40 @@ Install an entry with:
 kubectl apply -f https://raw.githubusercontent.com/taylor840326/block-index/main/addons/<addon>/<version>.yaml
 ```
 
+## Using with kbcli
+
+`kbcli addon index add` registers this repository as a Git addon index:
+
+```bash
+kbcli addon index add fork-index https://github.com/taylor840326/block-index.git
+kbcli addon index update fork-index
+kbcli addon search redis --index fork-index
+kbcli addon search tikv --index fork-index
+```
+
+`kbcli addon install` additionally registers a cluster type by pulling
+`<addon>-cluster-<version>` from a cluster chart repository. The two branches
+of `taylor840326/kubeblocks-addons` publish cluster charts and `index.yaml` on
+their rolling GitHub release tags, so pass the matching tag URL:
+
+```bash
+# KubeBlocks 1.0.x
+kbcli addon install redis --index fork-index --version 1.0.4 \
+  --cluster-chart-repo https://github.com/taylor840326/kubeblocks-addons/releases/download/charts-1.0
+kbcli cluster create redis my-redis -n my-ns
+
+kbcli addon install tikv --index fork-index --version 1.0.0 \
+  --cluster-chart-repo https://github.com/taylor840326/kubeblocks-addons/releases/download/charts-1.0
+kbcli cluster create tikv my-tikv -n my-ns
+
+# KubeBlocks 0.9.x uses the charts-0.9 release tag and 0.9.x addon versions.
+```
+
+TiKV addon `1.0.0` supports `7.5.8` and `8.5.8`; cluster chart defaults are PD
+`0.5C/1Gi/10Gi` and TiKV `1C/4Gi/10Gi`. See the addons repository `FORK.md`
+for the full list of addon and cluster chart asset names and the hostNetwork
+usage example.
+
 ## Acceptance snapshot (2026-12-17)
 
 Environment: single-node OrbStack Kubernetes `v1.34.8+orb1` (arm64),
@@ -72,7 +106,9 @@ Live deployment checks on the KubeBlocks 1.0.2 cluster:
 | MySQL | 8.0.46 | Cluster `mysql-addon-test` Running; `SELECT version()` = 8.0.46; database/table create, insert and select succeeded |
 | PostgreSQL | 16.15.0 | Cluster `postgresql-addon-test` Running; `psql SELECT version()` = PostgreSQL 16.15 |
 | TiKV (PD+TiKV) | 7.5.8 | Cluster `tikv-test` Running; PD/TiKV services ready |
+| TiKV (PD+TiKV) | 8.5.8 | Installed with `kbcli addon install tikv --index fork-index --version 1.0.0 --cluster-chart-repo .../charts-1.0`; Cluster `tikv-kbcli` Running (PD/TiKV 2/2, store state `Up`, version `8.5.8`) |
 | JuiceFS metadata test | JuiceFS 1.3.1 | Volume `juicefs-test` on `tikv://tikv-test-pd.tikv-test.svc.cluster.local:2379/juicefs-test`; `juicefs status` OK; WebDAV NodePort 30081 returned HTTP 207 |
+| JuiceFS metadata test on TiKV 8.5.8 | JuiceFS 1.3.1 | Volume `jfs858` on `tikv://tikv-kbcli-pd.addon-test.svc.cluster.local:2379/jfs858`; `juicefs format` and `juicefs status` succeeded |
 
 The KubeBlocks 0.9.x branch was validated by the addons repository CI
 (`helm lint`, `helm template` and rendered-YAML validation for all 54 charts)
@@ -90,3 +126,12 @@ test deployment (`kubectl -n kb-system set env deploy/kubeblocks
 KUBEBLOCKS_ADDON_HELM_INSTALL_OPTIONS='--atomic --cleanup-on-fail --wait'`)
 fixed addon installation. This is an environment-specific workaround; no
 KubeBlocks source or chart was modified.
+
+The custom TiKV addon's ClusterDefinition is named `tikv`. Because KubeBlocks
+uses the same name for the Addon, ClusterDefinition, and kubeblocks.io label
+family, naming a test Cluster `tikv` (or creating a namespace/Cluster that
+shadows the Addon reference) can make the Addon report
+`Addon is used by some clusters` if an old Cluster references a
+ClusterDefinition with that name. In normal kbcli usage the generated Cluster
+name (`my-tikv`, `tikv-kbcli`, ...) is different from `tikv`; if you previously
+created a Cluster named `tikv`, delete it before reinstalling the addon.
